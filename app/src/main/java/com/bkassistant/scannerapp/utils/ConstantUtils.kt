@@ -39,6 +39,32 @@ class ConstantUtils {
         val Miscellaneous_Doucments = "Miscellaneous_Doucments"
         val Vehicle_Information = "Vehicle_Information"
         val Configuration_Object = "Configuration_Object"
+        val Last_Year_Tax_Returns = "Last_Year_Tax_Returns"
+        val Prior_Year_Tax_Returns = "Prior_Year_Tax_Returns"
+        val Social_Security_Card = "Social_Security_Card"
+        val Co_Debtor_Social_Security_Card = "Co_Debtor_Social_Security_Card"
+        val Current_Auto_Loan_Statement = "Current_Auto_Loan_Statement"
+        val Current_Auto_Loan_Statement_1 = "Current_Auto_Loan_Statement_1"
+        val Current_Auto_Loan_Statement_2 = "Current_Auto_Loan_Statement_2"
+        val Current_Auto_Loan_Statement_3 = "Current_Auto_Loan_Statement_3"
+        val Current_Auto_Loan_Statement_4 = "Current_Auto_Loan_Statement_4"
+        val Current_Auto_Loan_Statement_5 = "Current_Auto_Loan_Statement_5"
+        val Current_Auto_Loan_Statement_6 = "Current_Auto_Loan_Statement_6"
+        val Current_Mortgage_Statement_1_1 = "Current_Mortgage_Statement_1_1"
+        val Debtor_Pay_Stubs = "Debtor_Pay_Stubs"
+        val Co_Debtor_Pay_Stubs = "Co_Debtor_Pay_Stubs"
+        val Vehicle_Registration = "Vehicle_Registration"
+        val W2_Last_Year = "W2_Last_Year"
+        val W2_Year_Before = "W2_Year_Before"
+        val Insurance_Documents = "Insurance_Documents"
+        val Other_Misc_Documents = "Other_Misc_Documents"
+        val BK_Questionnaire_edited = "BK Questionnaire edited"
+        val Just_Added_this_Document_Scanner = "Just Added this Document Scanner"
+        val Mortgage_Statement = "Mortgage_Statement"
+
+        val Android_test_1 = "Android Test 1"
+        val Android_test_2 = "Android Test 2"
+
 
         var PERMISSIONS = arrayOf(
             Manifest.permission.CAMERA,
@@ -58,5 +84,14 @@ class ConstantUtils {
             dialog.show()
             return dialog
         }
+
+        const val ACC_NO = "account number"
+        const val LOAN_NO = "loan number"
+        const val IN_RATE = "interest rate"
+        const val PRINCIPAL = "outstanding principal"
+        const val OVERDUE = "overdue payment"
+        const val MONTHLY = "monthly payment"
     }
+
+
 }

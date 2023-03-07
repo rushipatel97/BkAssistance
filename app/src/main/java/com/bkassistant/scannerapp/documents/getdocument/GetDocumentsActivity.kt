@@ -2,7 +2,9 @@ package com.bkassistant.scannerapp.documents.getdocument
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.androidnetworking.AndroidNetworking
 import com.androidnetworking.common.Priority
 import com.androidnetworking.error.ANError
@@ -11,17 +13,17 @@ import com.bkassistant.scannerapp.R
 import com.bkassistant.scannerapp.base.BaseActivity
 import com.bkassistant.scannerapp.callback.FetchDocumentsItemListener
 import com.bkassistant.scannerapp.databinding.ActivityGetDocumentsBinding
+import com.bkassistant.scannerapp.documents.adapter.AutoLoanCompanyAdapter
+import com.bkassistant.scannerapp.documents.adapter.DocumentsListAdapter
 import com.bkassistant.scannerapp.documents.adapter.FetchDocumentsAdapter
 import com.bkassistant.scannerapp.documents.adddocument.AddDocumentPhotoActivity
 import com.bkassistant.scannerapp.documents.viewdocument.ViewDocumentActivity
 import com.bkassistant.scannerapp.home.HomeActivity
 import com.bkassistant.scannerapp.model.documentslist.DocumentListDatum
+import com.bkassistant.scannerapp.model.documentslist.DocumentsMainResponse
 import com.bkassistant.scannerapp.model.getdocuments.GetDocument
 import com.bkassistant.scannerapp.model.getdocuments.GetDocumentResponse
-import com.bkassistant.scannerapp.utils.ConstantUtils
-import com.bkassistant.scannerapp.utils.GET_DOCUMENT
-import com.bkassistant.scannerapp.utils.GridSpacingItemDecoration
-import com.bkassistant.scannerapp.utils.SharedData
+import com.bkassistant.scannerapp.utils.*
 
 
 /**
@@ -37,10 +39,10 @@ class GetDocumentsActivity : BaseActivity(), FetchDocumentsItemListener {
     var spanCount = 2
     var spacing = 5
     var includeEdge = false
+    var autoLoan_documents_temp_list: ArrayList<DocumentListDatum>? = ArrayList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         activityGetDocumentsBinding = ActivityGetDocumentsBinding.inflate(layoutInflater)
         setContentView(activityGetDocumentsBinding.root)
 
@@ -48,28 +50,181 @@ class GetDocumentsActivity : BaseActivity(), FetchDocumentsItemListener {
         if (intent.hasExtra("documentsListItem")) {
             documentsListItem =
                 intent.getSerializableExtra("documentsListItem") as DocumentListDatum?
+
             documentsListItem.let {
-                activityGetDocumentsBinding.titleName.text = documentsListItem!!.title
+                activityGetDocumentsBinding.titleName.text = documentsListItem?.title
             }
+            if (documentsListItem?.title?.contains("Loan") == true || documentsListItem?.title?.contains(
+                    "Mortgage"
+                ) == true
+            ) {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional Loan Documents"
+            } else if (documentsListItem!!.title?.contains("Tax Return") == true) {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional Tax Pages"
+            } else if (documentsListItem!!.title?.contains("W2") == true) {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional W2 Statments "
+            } else if (documentsListItem!!.title?.contains("Insurance") == true) {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional Insurance Documents"
+            } else if (documentsListItem!!.title?.contains("Other Misc") == true) {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional Documents"
+            } else if (documentsListItem!!.title?.contains("Pay Stubs") == true) {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional Pay Stubs"
+            } else if (documentsListItem!!.title?.contains("Vehicle Registration") == true) {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional Vehicles"
+            } else if (documentsListItem!!.title?.contains("W-2") == true) {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional W-2 Documents"
+            } else {
+                activityGetDocumentsBinding.addDocument.text = "Add Additional Document"
+            }
+
         }
 
+        if (intent.hasExtra("autoLoan_documents_temp_list")) {
+            autoLoan_documents_temp_list =
+                intent.getSerializableExtra("autoLoan_documents_temp_list") as ArrayList<DocumentListDatum>
+
+        }
+
+        println("===== GetDocumentActivity :documentsListItem : type:: " + documentsListItem?.type)
         activityGetDocumentsBinding.back.setOnClickListener {
             val mainIntent = Intent(this, HomeActivity::class.java)
             startActivity(mainIntent)
             finishAffinity()
         }
 
-        documentsListItem?.let {
-            if(it.type == "Current_Auto_Loan_Statement_1") {
-                activityGetDocumentsBinding.addDocument.text = "Add Additional Auto Loans"
-            } else if(it.type == "Current_Mortgage_Statement_1_1") {
-                activityGetDocumentsBinding.addDocument.text = "Add Additional Mortgage Loans"
-            }
-        }
-
         activityGetDocumentsBinding.addDocument.setOnClickListener {
+
+            var final_type = documentsListItem!!.type
+            val temp_list: ArrayList<String> = ArrayList()
+            val mortgage_temp_list: ArrayList<String> = ArrayList()
+            var final_type_mortgage = documentsListItem!!.type
+
+            if (documentsListItem!!.type!!.contains("Auto_Loan") || documentsListItem!!.type!!.contains(
+                    "Other_Loan"
+                ) || documentsListItem!!.type!!.contains(
+                    "Mortgage_Statement"
+                )
+            ) {
+                for (documentListDatum in autoLoan_documents_temp_list!!) {
+                    if (documentListDatum.type!!.contains("Auto_Loan") || documentListDatum.type!!.contains(
+                            "Other_Loan"
+                        )
+                    ) {
+                        /*Log.d(
+                            "=====",
+                            "autoLoan_documents_temp_list ::: " + documentListDatum.type!! + " ::: isUploaded ::: " + documentListDatum.isUploaded!!
+                        )*/
+                        if (!temp_list.contains(documentListDatum.type!!) && documentListDatum.isUploaded!!) {
+                            temp_list.add(documentListDatum.type!!)
+                        }
+                    }
+
+                    if (documentListDatum.type!!.contains("Mortgage_Statement")) {
+                        /*Log.d(
+                            "=====",
+                            "Mortgage_Statement ::: " + documentListDatum.type!! + " ::: isUploaded ::: " + documentListDatum.isUploaded!!
+                        )*/
+                        if (!mortgage_temp_list.contains(documentListDatum.type!!) && documentListDatum.isUploaded!!) {
+                            mortgage_temp_list.add(documentListDatum.type!!)
+                        }
+                    }
+                }
+                //Log.d("=====", "temp_list ::: " + temp_list)
+
+
+                val list_auto_laon_all_data: ArrayList<String> = ArrayList()
+                list_auto_laon_all_data.add("Current_Auto_Loan_Statement_1")
+                list_auto_laon_all_data.add("Current_Auto_Loan_Statement_2")
+                list_auto_laon_all_data.add("Current_Auto_Loan_Statement_3")
+                list_auto_laon_all_data.add("Current_Auto_Loan_Statement_4")
+                list_auto_laon_all_data.add("Other_Loan_Statement_1")
+                list_auto_laon_all_data.add("Other_Loan_Statement_2")
+
+                for (i in 0 until list_auto_laon_all_data.size) {
+                    if (i >= temp_list.size) {
+                        //Log.d("=====", "i : " + i)
+                        //Log.d("=====", "Final Type Passed : " + list_auto_laon_all_data.get(i))
+                        final_type = list_auto_laon_all_data.get(i)
+                        break
+                    }
+                    if (!temp_list.contains(list_auto_laon_all_data.get(i))) {
+                        //temp_list_all_data.removeAt(i)
+                        /*Log.d(
+                            "=====",
+                            "Final Type Passed 2 :  " + list_auto_laon_all_data.get(i)
+                        )*/
+                        final_type = list_auto_laon_all_data.get(i)
+                        break
+                    }
+                }
+
+
+                val list_mortagage_laon_all_data: ArrayList<String> = ArrayList()
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_1_1")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_2_1")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_3_1")
+
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_1_2")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_2_2")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_3_2")
+
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_1_3")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_2_3")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_3_3")
+
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_1_4")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_2_4")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_3_4")
+
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_1_5")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_2_5")
+                list_mortagage_laon_all_data.add("Current_Mortgage_Statement_3_5")
+
+                //Log.d("=====", "mortgage_temp_list : ::: " + mortgage_temp_list)
+
+                for (i in 0 until list_mortagage_laon_all_data.size) {
+                    if (i >= mortgage_temp_list.size) {
+                        /*Log.d("=====", "mortgage : i : " + i)
+                        Log.d(
+                            "=====",
+                            "mortgage : Final Type Passed : " + list_mortagage_laon_all_data.get(i)
+                        )*/
+                        final_type_mortgage = list_mortagage_laon_all_data.get(i)
+                        break
+                    }
+                    if (!mortgage_temp_list.contains(list_mortagage_laon_all_data.get(i))) {
+                        //temp_list_all_data.removeAt(i)
+                        /*Log.d(
+                            "=====",
+                            "mortgage : Final Type Passed 2 :  " + list_mortagage_laon_all_data.get(
+                                i
+                            )
+                        )*/
+                        final_type_mortgage = list_mortagage_laon_all_data.get(i)
+                        break
+                    }
+                }
+
+                if (documentsListItem!!.type!!.contains("Auto_Loan") || documentsListItem!!.type!!.contains(
+                        "Other_Loan"
+                    )
+                ) {
+                    documentsListItem!!.type = final_type
+
+                } else if (documentsListItem!!.type!!.contains("Mortgage_Statement")) {
+                    documentsListItem!!.type = final_type_mortgage
+
+                }
+            }
+            /*Log.d(
+                "=====",
+                "GoToNext :  " + documentsListItem!!.type
+            )*/
+
+
             val intentAdd = Intent(this, AddDocumentPhotoActivity::class.java)
             intentAdd.putExtra("documentsListItem", documentsListItem)
+            intentAdd.putExtra("isFromGetDocument", true)
             startActivity(intentAdd)
         }
 
@@ -87,9 +242,8 @@ class GetDocumentsActivity : BaseActivity(), FetchDocumentsItemListener {
     }
 
     private fun getDocumentDetailsWS() {
-
+        println("===== getDocumentDetailsWS : " + documentsListItem?.type)
         showLoading()
-
         AndroidNetworking.upload(GET_DOCUMENT)
             .addMultipartParameter("document_type", documentsListItem?.type ?: "")
             .addHeaders(
@@ -103,12 +257,15 @@ class GetDocumentsActivity : BaseActivity(), FetchDocumentsItemListener {
                 GetDocumentResponse::class.java,
                 object : ParsedRequestListener<GetDocumentResponse?> {
                     override fun onResponse(response: GetDocumentResponse?) {
-                        hideLoading()
+                        println("===== getDocumentDetailsWS : " + response!!.status)
+                        //hideLoading()
                         successAPI(response)
+                        getDocumentsListWS()
                     }
 
                     override fun onError(anError: ANError) {
-                        hideLoading()
+                        //hideLoading()
+                        getDocumentsListWS()
                         anError.message?.let { showToast(it) }
                     }
                 })
@@ -119,6 +276,8 @@ class GetDocumentsActivity : BaseActivity(), FetchDocumentsItemListener {
             if (response.status) {
 
                 if (response.data?.documents != null && response.data!!.documents!!.isNotEmpty()) {
+                    println("===== getDocumentDetailsWS : " + response.data!!.documents!!.get(0).id)
+                    Log.d("====response list how many images back", "${response.data!!.documents}")
                     imageAdded(response.data?.documents!!)
                 }
             } else {
@@ -127,8 +286,43 @@ class GetDocumentsActivity : BaseActivity(), FetchDocumentsItemListener {
         }
     }
 
-    private fun imageAdded(getDocument: List<GetDocument>) {
+    private fun getDocumentsListWS() {
+        AndroidNetworking.get(DOCUMENTS_LIST)
+            .addHeaders(
+                "Authorization",
+                "Bearer " + SharedData.getString(ConstantUtils.ACCESS_TOKEN)
+            )
+            .setTag("DOCUMENTS_LIST")
+            .setPriority(Priority.HIGH)
+            .build()
+            .getAsObject(
+                DocumentsMainResponse::class.java,
+                object : ParsedRequestListener<DocumentsMainResponse?> {
+                    override fun onResponse(response: DocumentsMainResponse?) {
+                        hideLoading()
+                        successDocumentsListAPI(response)
+                    }
 
+                    override fun onError(anError: ANError) {
+                        hideLoading()
+                        anError.message?.let { showToast(it) }
+                    }
+                })
+    }
+
+    private fun successDocumentsListAPI(response: DocumentsMainResponse?) {
+        response?.let {
+            if (response.status) {
+                autoLoan_documents_temp_list= ArrayList()
+                autoLoan_documents_temp_list!!.addAll(response.data!!.documents!!.list!!)
+            } else {
+                //showToast(response.message)
+            }
+        }
+    }
+
+
+    private fun imageAdded(getDocument: List<GetDocument>) {
         documentSize = getDocument.size
         fetchDocumentsAdapter = FetchDocumentsAdapter(
             getDocument, this, this
@@ -152,5 +346,4 @@ class GetDocumentsActivity : BaseActivity(), FetchDocumentsItemListener {
         intentAdd.putExtra("documentSize", documentSize)
         startActivity(intentAdd)
     }
-
 }

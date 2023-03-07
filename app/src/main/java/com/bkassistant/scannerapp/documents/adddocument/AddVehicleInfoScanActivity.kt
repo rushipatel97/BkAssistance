@@ -6,9 +6,19 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.text.InputFilter
+import android.text.InputFilter.AllCaps
+import android.util.Log
 import android.view.View
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.ImageView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
+import com.addisonelliott.segmentedbutton.SegmentedButtonGroup
 import com.androidnetworking.AndroidNetworking
 import com.androidnetworking.common.Priority
 import com.androidnetworking.error.ANError
@@ -17,28 +27,35 @@ import com.bkassistant.scannerapp.R
 import com.bkassistant.scannerapp.base.BaseActivity
 import com.bkassistant.scannerapp.databinding.ActivityVehicleInfoScanBinding
 import com.bkassistant.scannerapp.home.HomeActivity
+import com.bkassistant.scannerapp.model.documentslist.AutoLoanTypes
 import com.bkassistant.scannerapp.model.documentslist.DocumentListDatum
 import com.bkassistant.scannerapp.model.updatedocument.UpdateDocumentResponse
 import com.bkassistant.scannerapp.qrcode.QRCodeScannerActivity
+import com.bkassistant.scannerapp.utils.BottomSheetFragmentVehcileInnfromation
 import com.bkassistant.scannerapp.utils.ConstantUtils
 import com.bkassistant.scannerapp.utils.SharedData
 import com.bkassistant.scannerapp.utils.UPDATE_DOCUMENT
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.android.synthetic.main.activity_vehicle_info_scan.*
 
 
 /**
  * Created by Maroof Ahmed Siddique
  * maroofahmedsiddique@gmail.com
  */
-class AddVehicleInfoScanActivity : BaseActivity() {
+class AddVehicleInfoScanActivity : BaseActivity(), AdapterView.OnItemSelectedListener {
 
     lateinit var activityVehicleInfoScanBinding: ActivityVehicleInfoScanBinding
     var documentsListItem: DocumentListDatum? = null
+    var autoLoanTypes: List<AutoLoanTypes>? = null
     var vinNumberText: String? = null
+    var vehicleType: String? = null
+    var spinnerPosition: Int? = null
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         activityVehicleInfoScanBinding = ActivityVehicleInfoScanBinding.inflate(layoutInflater)
         setContentView(activityVehicleInfoScanBinding.root)
 
@@ -50,11 +67,38 @@ class AddVehicleInfoScanActivity : BaseActivity() {
                 activityVehicleInfoScanBinding.titleName.text = documentsListItem!!.title
             }
         }
+        if (intent.hasExtra("autoLoanType")) {
+            /*autoLoanTypes =
+                intent.getSerializableExtra("autoLoanType") as AutoLoanTypes?*/
+            autoLoanTypes =
+                intent.getSerializableExtra("autoLoanType") as List<AutoLoanTypes>?
+        }
 
+        activityVehicleInfoScanBinding.editVinNumber.setFilters(arrayOf<InputFilter>(AllCaps()))
+        activityVehicleInfoScanBinding.editVinNumber.filters += InputFilter.LengthFilter(17)
         imageDeleted()
 
-        activityVehicleInfoScanBinding.addImage.setOnClickListener {
-            captureImage()
+        /*activityVehicleInfoScanBinding.addImage.setOnClickListener {
+
+            var array=resources.getStringArray(R.array.vin_spinner)
+            array= array.filter { it !="Select Type" }.toTypedArray()
+       val bottomsheet=  BottomSheetFragmentVehcileInnfromation(array){
+           slecteSpinnerItem(it+1)
+           captureImage()
+       }
+            bottomsheet.show(supportFragmentManager, bottomsheet.tag)
+        }*/
+
+        activityVehicleInfoScanBinding.ivAdd.setOnClickListener {
+            if (activityVehicleInfoScanBinding.spinnerSelectVinType.selectedItemPosition == 0) {
+                Toast.makeText(
+                    this@AddVehicleInfoScanActivity,
+                    "Please select type",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                captureImage()
+            }
         }
 
         activityVehicleInfoScanBinding.cancelDetails.setOnClickListener {
@@ -72,10 +116,41 @@ class AddVehicleInfoScanActivity : BaseActivity() {
                 showToast(resources.getString(R.string.internet_not_available))
             }
         }
+        activityVehicleInfoScanBinding.submitVinDetails.setOnClickListener {
+            if (spinnerPosition == 0) {
+                showToast("Please select Vehicle type")
+            } else if (activityVehicleInfoScanBinding.editVinNumber.text.toString().length != 17) {
+                showToast("Please insert valid VIN number")
+            } else {
+                vinNumberText = activityVehicleInfoScanBinding.editVinNumber.text.toString()
+                uploadDetailsWS()
+            }
+        }
+
+        activityVehicleInfoScanBinding.videoImg.setOnClickListener {
+            bottomsheetDilog()
+        }
+
+        activityVehicleInfoScanBinding.spinnerSelectVinType!!.onItemSelectedListener = this
+        // Create an ArrayAdapter using a simple spinner layout and languages array
+        val aa = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            getResources().getStringArray(R.array.vin_spinner)
+        )
+        // Set layout to use when the list of choices appear
+        aa.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        // Set Adapter to Spinner
+        activityVehicleInfoScanBinding.spinnerSelectVinType!!.adapter = aa
     }
 
     override fun onBackPressed() {
         finish()
+    }
+
+    fun slecteSpinnerItem(post: Int) {
+        activityVehicleInfoScanBinding.spinnerSelectVinType.setSelection(post)
+        captureImage()
     }
 
     private fun captureImage() {
@@ -99,6 +174,10 @@ class AddVehicleInfoScanActivity : BaseActivity() {
             // There are no request codes
             val data = result.data
             vinNumberText = data?.getStringExtra("qrcodescanner_result")
+
+            if(vinNumberText!!.startsWith("I") || vinNumberText!!.startsWith("O") || vinNumberText!!.startsWith("Q")) {
+                vinNumberText = vinNumberText!!.drop(1)
+            }
 
             activityVehicleInfoScanBinding.profileImage.text = "VIN Number\n\n$vinNumberText"
             imageAdded()
@@ -182,22 +261,23 @@ class AddVehicleInfoScanActivity : BaseActivity() {
     private fun imageAdded() {
         activityVehicleInfoScanBinding.profileImage.visibility = View.VISIBLE
         activityVehicleInfoScanBinding.bottomDetails.visibility = View.VISIBLE
+        activityVehicleInfoScanBinding.bottomDetails2.visibility = View.GONE
         activityVehicleInfoScanBinding.addImage.visibility = View.GONE
     }
 
     private fun imageDeleted() {
         activityVehicleInfoScanBinding.profileImage.visibility = View.GONE
         activityVehicleInfoScanBinding.bottomDetails.visibility = View.GONE
+        activityVehicleInfoScanBinding.bottomDetails2.visibility = View.VISIBLE
         activityVehicleInfoScanBinding.addImage.visibility = View.VISIBLE
     }
 
     private fun uploadDetailsWS() {
-
         showLoading()
-
         AndroidNetworking.upload(UPDATE_DOCUMENT)
             .addMultipartParameter("vinNumber", vinNumberText)
             .addMultipartParameter("document_type", documentsListItem?.type ?: "")
+            .addMultipartParameter("vehicle_type", vehicleType ?: "")
             .addHeaders(
                 "Authorization",
                 "Bearer " + SharedData.getString(ConstantUtils.ACCESS_TOKEN)
@@ -231,5 +311,85 @@ class AddVehicleInfoScanActivity : BaseActivity() {
                 response.message?.let { it1 -> showToast(it1) }
             }
         }
+    }
+
+    fun bottomsheetDilog() {
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(R.layout.youtube_dilog)
+        dialog.show()
+        val img_cancel = dialog.findViewById<ImageView>(R.id.img_cancel)
+        img_cancel?.setOnClickListener {
+            dialog.cancel()
+        }
+        val webView = dialog.findViewById<WebView>(R.id.webview_tutorial)
+        val webSettings = webView?.settings
+
+        webSettings?.javaScriptEnabled = true
+        webView?.settings?.layoutAlgorithm = WebSettings.LayoutAlgorithm.SINGLE_COLUMN
+        webView?.settings?.loadWithOverviewMode = true
+        webView?.settings?.useWideViewPort = true
+        if (documentsListItem?.tutorialVideo?.en != null) {
+            webView?.loadUrl(documentsListItem?.tutorialVideo?.en!!)
+        }
+
+        val segment = dialog.findViewById<SegmentedButtonGroup>(R.id.segment_group_medicine)
+
+        segment?.setOnPositionChangedListener {
+
+            val webView = dialog.findViewById<WebView>(R.id.webview_tutorial)
+            val webSettings = webView?.settings
+            webSettings?.javaScriptEnabled = true
+            webView?.settings?.layoutAlgorithm = WebSettings.LayoutAlgorithm.SINGLE_COLUMN
+            webView?.settings?.loadWithOverviewMode = true
+            webView?.settings?.useWideViewPort = true
+
+            when (it) {
+                0 -> {
+                    if (documentsListItem?.tutorialVideo?.en != null) {
+                        webView?.loadUrl(documentsListItem?.tutorialVideo?.en!!)
+                    }
+                }
+                1 -> {
+                    if (documentsListItem?.tutorialVideo?.sp != null) {
+                        webView?.loadUrl(documentsListItem?.tutorialVideo?.sp!!)
+                    }
+                }
+            }
+        }
+        dialog.setCancelable(true)
+    }
+
+    override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+        spinnerPosition = position
+        /*if (position == 1) {
+            vehicleType = autoLoanTypes?.currentAutoLoanStatement1?.replace(" ","_")
+        } else if (position == 2) {
+            vehicleType = autoLoanTypes?.currentAutoLoanStatement2?.replace(" ","_")
+        } else if (position == 3) {
+            vehicleType = autoLoanTypes?.currentAutoLoanStatement3?.replace(" ","_")
+        } else if (position == 4) {
+            vehicleType = autoLoanTypes?.currentAutoLoanStatement4?.replace(" ","_")
+        } else if (position == 5) {
+            vehicleType = autoLoanTypes?.otherLoanStatement1?.replace(" ","_")
+        } else if (position == 6) {
+            vehicleType = autoLoanTypes?.otherLoanStatement2?.replace(" ","_")
+        }*/
+
+        if (position == 1) {
+            vehicleType = autoLoanTypes?.get(0)?.key?.replace(" ", "_")
+        } else if (position == 2) {
+            vehicleType = autoLoanTypes?.get(1)?.key?.replace(" ", "_")
+        } else if (position == 3) {
+            vehicleType = autoLoanTypes?.get(2)?.key?.replace(" ", "_")
+        } else if (position == 4) {
+            vehicleType = autoLoanTypes?.get(3)?.key?.replace(" ", "_")
+        } else if (position == 5) {
+            vehicleType = autoLoanTypes?.get(4)?.key?.replace(" ", "_")
+        } else if (position == 6) {
+            vehicleType = autoLoanTypes?.get(5)?.key?.replace(" ", "_")
+        }
+    }
+
+    override fun onNothingSelected(parent: AdapterView<*>?) {
     }
 }

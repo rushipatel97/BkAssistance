@@ -3,6 +3,8 @@ package com.bkassistant.scannerapp.documents.getdocument
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.view.View
 import com.androidnetworking.AndroidNetworking
 import com.androidnetworking.common.Priority
 import com.androidnetworking.error.ANError
@@ -38,7 +40,7 @@ class GetDLDocumentsActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         activityGetDocumentBinding = ActivityGetDlDocumentBinding.inflate(layoutInflater)
         setContentView(activityGetDocumentBinding.root)
-
+        activityGetDocumentBinding.addDocument.text = "Add Additional Documents"
         val intent = intent
         if (intent.hasExtra("documentsListItem")) {
             documentsListItem =
@@ -51,7 +53,8 @@ class GetDLDocumentsActivity : BaseActivity() {
         activityGetDocumentBinding.back.setOnClickListener {
             finish()
         }
-
+        Log.d("=====","GetDLDocumentsActivity : type :: "+documentsListItem?.type)
+        activityGetDocumentBinding.addDocument.visibility = View.GONE
         activityGetDocumentBinding.addDocument.setOnClickListener {
             val intentAdd = Intent(this, AddDLPhotoActivity::class.java)
             intentAdd.putExtra("documentsListItem", documentsListItem)
@@ -77,9 +80,7 @@ class GetDLDocumentsActivity : BaseActivity() {
     }
 
     private fun getDocumentDetailsWS() {
-
         showLoading()
-
         AndroidNetworking.upload(GET_DOCUMENT)
             .addMultipartParameter("document_type", documentsListItem?.type ?: "")
             .addHeaders(
@@ -117,12 +118,9 @@ class GetDLDocumentsActivity : BaseActivity() {
         }
     }
 
-
     @SuppressLint("SetTextI18n")
     private fun imageAdded(getDLDocument: GetDLDocument) {
-
         documentID = getDLDocument.id?.toString()!!
-
         Glide.with(this).load(getDLDocument.frontImage)
             .thumbnail(Glide.with(this).load(R.drawable.image_loader))
             .into(activityGetDocumentBinding.profileImage)
@@ -136,6 +134,7 @@ class GetDLDocumentsActivity : BaseActivity() {
         activityGetDocumentBinding.tvAddress.text = getDLDocument.address
         activityGetDocumentBinding.tvCity.text = getDLDocument.city
         activityGetDocumentBinding.tvState.text = getDLDocument.state
+        activityGetDocumentBinding.tvZip.text = getDLDocument.zip
         activityGetDocumentBinding.tvExpiryDate.text = getDLDocument.licenseExpiryDate
     }
 
@@ -161,9 +160,7 @@ class GetDLDocumentsActivity : BaseActivity() {
     }
 
     private fun deleteDocumentWS() {
-
         showLoading()
-
         AndroidNetworking.upload(DELETE_DOCUMENT)
             .addMultipartParameter("document_type", documentsListItem?.type ?: "")
             .addMultipartParameter("id", documentID)
@@ -200,5 +197,4 @@ class GetDLDocumentsActivity : BaseActivity() {
             }
         }
     }
-
 }

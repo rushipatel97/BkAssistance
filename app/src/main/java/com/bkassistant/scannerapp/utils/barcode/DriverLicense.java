@@ -1,5 +1,7 @@
 package com.bkassistant.scannerapp.utils.barcode;
 
+import android.util.Log;
+
 import com.google.gson.Gson;
 
 import java.text.SimpleDateFormat;
@@ -39,6 +41,7 @@ public class DriverLicense {
      */
     public String getFirstName() {
         String firstName = dataHash.get("FirstName");
+        String name1 = dataHash.get("Name");
         if (firstName != null && !firstName.isEmpty()) {
             firstName = firstName.trim();
         } else {
@@ -75,17 +78,20 @@ public class DriverLicense {
      */
     public String getLastName() {
         String lastName = dataHash.get("LastName");
+
         if (lastName != null && !lastName.isEmpty()) {
             lastName = lastName.trim();
         } else {
             String name = dataHash.get("Name");
             if (name != null && !name.isEmpty()) {
-                String[] nameTokens = name.split(" ");
+                /*String[] nameTokens = name.split(" ");
                 if (nameTokens.length == 1) {
                     lastName = "";
                 } else {
+                    Log.d("====","DriverLicence :getLastName :: nameTokens :: "+nameTokens[nameTokens.length - 1]);
                     lastName = nameTokens[nameTokens.length - 1].trim();
-                }
+                }*/
+                lastName=name;
             } else {
                 lastName = "";
             }
@@ -176,12 +182,22 @@ public class DriverLicense {
      */
     public String getZipCode() {
         String zipCode = dataHash.get("ZipCode");
+        String firstFiveZip = "";
         if (zipCode != null && !zipCode.isEmpty()) {
-            zipCode = zipCode.trim();
+//            zipCode = zipCode.trim();
+
+            if(zipCode.length()>5){
+                firstFiveZip = zipCode.substring(0,5);
+            }
+            else{
+                firstFiveZip =zipCode;
+            }
+
+            Log.e("ziptext", zipCode);
         } else {
             zipCode = "";
         }
-        return zipCode;
+        return firstFiveZip;
     }
 
     /**
@@ -257,7 +273,7 @@ public class DriverLicense {
      * @return DOB
      */
     public Calendar getDOB() {
-        Calendar calendar = null;
+        Calendar calendar =  Calendar.getInstance();
         String dob = dataHash.get("DOB");
         if (dob != null && !dob.isEmpty()) {
             calendar = parseDate(dob);
@@ -273,7 +289,7 @@ public class DriverLicense {
      * @return LicenseIssuedDate
      */
     public Calendar getLicenseIssuedDate() {
-        Calendar calendar = null;
+        Calendar calendar = Calendar.getInstance();
         String licenseIssuedDate = dataHash.get("LicenseIssuedDate");
         if (licenseIssuedDate != null && !licenseIssuedDate.isEmpty()) {
             calendar = parseDate(licenseIssuedDate);
@@ -289,7 +305,7 @@ public class DriverLicense {
      * @return LicenseExpirationDate
      */
     public Calendar getLicenseExpirationDate() {
-        Calendar calendar = null;
+        Calendar calendar = Calendar.getInstance();
         String licenseExpirationDate = dataHash.get("LicenseExpirationDate");
         if (licenseExpirationDate != null && !licenseExpirationDate.isEmpty()) {
             calendar = parseDate(licenseExpirationDate);
@@ -333,12 +349,11 @@ public class DriverLicense {
         jsonHash.put("address", getAddress());
         jsonHash.put("city", getCity());
         jsonHash.put("state", getState());
-        jsonHash.put("zipcode", getZipCode());
+        jsonHash.put("zip", getZipCode());
         jsonHash.put("driver_license_number", getDriverLicenseNumber());
         jsonHash.put("eye_color", getEyeColor());
         jsonHash.put("height", getHeight());
         jsonHash.put("sex", getSex());
-
         jsonHash.put("dob", formatDate(getDOB()));
         jsonHash.put("license_issued_date", formatDate(getLicenseIssuedDate()));
         jsonHash.put("license_expiration_date",
