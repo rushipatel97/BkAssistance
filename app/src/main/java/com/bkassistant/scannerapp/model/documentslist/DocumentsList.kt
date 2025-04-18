@@ -26,6 +26,10 @@ class DocumentsList {
     @Expose
     var list: List<DocumentListDatum>? = null
 
+    @SerializedName("not_own_document_types")
+    @Expose
+    var notOwnDocumentTypes: List<String>? = null
+
     @SerializedName("debtorPayCheckData")
     @Expose
     var debtorPayCheckData: List<DebterPayCheckData>? = null
