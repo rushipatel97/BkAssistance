@@ -56,6 +56,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.internal.format
 
 
 class DocumentNewDesignFragment : BaseFragment(), DocumentsListItemListener,
@@ -234,10 +235,45 @@ class DocumentNewDesignFragment : BaseFragment(), DocumentsListItemListener,
             if (response.status) {
                 fragmentDocumentNewBinding.lymain.visibility = View.VISIBLE
                 autoLonType = response.data?.documents?.autoLoanTypes
-                val documentList = moveRequestedDocumentsToFirst(response.data!!.documents!!.list!!)
+             //   val documentList = moveRequestedDocumentsToFirst(response.data!!.documents!!.list!!)
+                val documentList =  response.data!!.documents!!.list!!
                 autoLoan_documents_temp_list!!.addAll(documentList)
-
-                val myDocuments = documentList.filter {
+                val myDocuments = mutableListOf<DocumentListDatum>()
+                val attorneyDocuments = mutableListOf<DocumentListDatum>()
+                val taxDocuments = mutableListOf<DocumentListDatum>()
+                val miscDocuments = mutableListOf<DocumentListDatum>()
+                for (document in documentList) {
+                    if (document.type != null && (document.type!!.contains("Drivers_License") || document.type!!.contains(
+                            "Social_Security_Card"
+                        ))
+                    ) {
+                        if (!myDocuments.contains(document)) {  // Check for duplicates
+                            myDocuments.add(document)
+                        }
+                    } else if (document.is_attorney_doc == 1) {
+                        if (!attorneyDocuments.contains(document)) {  // Check for duplicates
+                            attorneyDocuments.add(document)
+                        }
+                    } else if (document.type != null && (document.type!!.contains("Tax_Returns") || document.type!!.contains(
+                            "W2"
+                        ))
+                    ) {
+                        if (!taxDocuments.contains(document)) {  // Check for duplicates
+                            taxDocuments.add(document)
+                        }
+                    } else if (document.type != null &&
+                        !(document.type!!.contains("Drivers_License") || document.type!!.contains("Social_Security_Card")
+                                || document.type!!.contains(
+                            "Tax_Returns"
+                        ) || document.type!!.contains("W2"))
+                        && document.is_attorney_doc != 1
+                    ) {
+                        if (!miscDocuments.contains(document)) {  // Check for duplicates
+                            miscDocuments.add(document)
+                        }
+                    }
+                }
+               /* val myDocuments = documentList.filter {
                     it.type!!.contains("Drivers_License") || it.type!!.contains("Social_Security_Card")
                 }
 
@@ -254,7 +290,7 @@ class DocumentNewDesignFragment : BaseFragment(), DocumentsListItemListener,
                           !(it.type!!.contains("Social_Security_Card")) &&
                             !(it.type!!.contains("Tax_Returns") || it.type!!.contains("W2")) &&
                             it.is_attorney_doc != 1
-                }
+                }*/
 
                 val notOwn = response.data!!.documents!!.notOwnDocumentTypes
                 println("notOwnDocumentTypes $notOwn")
