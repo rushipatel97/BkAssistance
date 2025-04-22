@@ -50,4 +50,9 @@ class DocumentsList {
     @Expose
 //     val autoLoanTypes: AutoLoanTypes? = null
     val autoLoanTypes: java.util.ArrayList<AutoLoanTypes>? = null
+
+
+    @SerializedName("category_based_list")
+    @Expose
+    val categoryBasedList: ArrayList<CategoryBasedListItem>? = null
 }

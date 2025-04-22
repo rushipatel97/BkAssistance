@@ -19,6 +19,7 @@ import android.view.animation.Animation
 import android.widget.ImageView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.androidnetworking.AndroidNetworking
 import com.androidnetworking.common.Priority
 import com.androidnetworking.error.ANError
@@ -29,6 +30,7 @@ import com.bkassistant.scannerapp.callback.DocumentsListItemListener
 import com.bkassistant.scannerapp.databinding.FragmentDocumentNewDesignBinding
 import com.bkassistant.scannerapp.databinding.GuideDialogBinding
 import com.bkassistant.scannerapp.databinding.GuidenewdialogBinding
+import com.bkassistant.scannerapp.documents.adapter.DocumentListNameParentAdapter
 import com.bkassistant.scannerapp.documents.adddocument.AddDLPhotoActivity
 import com.bkassistant.scannerapp.documents.adddocument.AddDocumentPhotoActivity
 import com.bkassistant.scannerapp.documents.adddocument.AddVehicleInfoScanActivity
@@ -86,8 +88,8 @@ class DocumentNewDesignFragment : BaseFragment(), DocumentsListItemListener,
                 guideDialog()
             }
         }
-        blinkIcon(fragmentDocumentNewBinding.ivWarning)
-        blinkIcon(fragmentDocumentNewBinding.ivWarning1)
+       // blinkIcon(fragmentDocumentNewBinding.ivWarning)
+       // blinkIcon(fragmentDocumentNewBinding.ivWarning1)
         fragmentDocumentNewBinding.tvUserName.text = "Welcome, $userName"
         onClickListener()
 
@@ -238,7 +240,8 @@ class DocumentNewDesignFragment : BaseFragment(), DocumentsListItemListener,
              //   val documentList = moveRequestedDocumentsToFirst(response.data!!.documents!!.list!!)
                 val documentList =  response.data!!.documents!!.list!!
                 autoLoan_documents_temp_list!!.addAll(documentList)
-                val myDocuments = mutableListOf<DocumentListDatum>()
+
+               /*  val myDocuments = mutableListOf<DocumentListDatum>()
                 val attorneyDocuments = mutableListOf<DocumentListDatum>()
                 val taxDocuments = mutableListOf<DocumentListDatum>()
                 val miscDocuments = mutableListOf<DocumentListDatum>()
@@ -273,7 +276,8 @@ class DocumentNewDesignFragment : BaseFragment(), DocumentsListItemListener,
                         }
                     }
                 }
-               /* val myDocuments = documentList.filter {
+
+                val myDocuments = documentList.filter {
                     it.type!!.contains("Drivers_License") || it.type!!.contains("Social_Security_Card")
                 }
 
@@ -294,7 +298,7 @@ class DocumentNewDesignFragment : BaseFragment(), DocumentsListItemListener,
 
                 val notOwn = response.data!!.documents!!.notOwnDocumentTypes
                 println("notOwnDocumentTypes $notOwn")
-                if (myDocuments.isNotEmpty()) {
+            /*    if (myDocuments.isNotEmpty()) {
                     val documentsListAdapter = DocumentsListDesignAdapter(notOwn,
                         myDocuments, this, requireActivity(), this
                     )
@@ -317,7 +321,9 @@ class DocumentNewDesignFragment : BaseFragment(), DocumentsListItemListener,
                         miscDocuments, this, requireActivity(), this
                     )
                     fragmentDocumentNewBinding.rvMiscDocs.adapter = documentsListAdapter
-                }
+                }*/
+                val categoryList = response.data!!.documents!!.categoryBasedList
+                fragmentDocumentNewBinding.rvDocumentListName.adapter = DocumentListNameParentAdapter(notOwn,categoryList!!,this, requireActivity(), this)
 
             } else {
                 showToast(response.message)
